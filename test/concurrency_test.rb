@@ -10,7 +10,6 @@ class PagePrintConcurrencyTest < Minitest::Test
     html = '<link rel="stylesheet" href="custom:style"><p>Hello</p>'
     entered = Queue.new
     release = Queue.new
-    started = Queue.new
     stylesheet = { content: 'body {}', mime_type: 'text/css' }
 
     Dir.mktmpdir do |dir|
@@ -21,11 +20,16 @@ class PagePrintConcurrencyTest < Minitest::Test
         end
         assert_equal :first, entered.pop
         second = Thread.new do
-          started << true
           PagePrint.render_to_file(html, path, resource_fetcher: ->(_) { entered << :second; stylesheet })
         end
-        started.pop
-        assert_nil entered.pop(timeout: 0.1)
+        # A delayed thread hasn't necessarily tried to acquire the lock yet.
+        while second.alive? && entered.empty?
+          break if second.stop? && second.backtrace_locations&.first&.base_label == 'synchronize'
+
+          Thread.pass
+        end
+        assert_empty entered, 'The file render entered its fetcher before the first render finished'
+        assert second.alive?, 'The file render finished instead of waiting for the lock'
         release << true
         assert first.value.start_with?('%PDF')
         assert second.value
