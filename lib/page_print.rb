@@ -1,9 +1,26 @@
+require 'monitor'
 require 'page_print/version'
 require_relative 'page_print/page_print'
 require 'page_print/rails_resource_fetcher'
 
 module PagePrint
+  # PlutoBook shares native font state across documents, including during cleanup.
+  module SerializedRendering
+    LOCK = Monitor.new
+
+    def render(...)
+      LOCK.synchronize { super(...) }
+    end
+
+    def render_to_file(...)
+      LOCK.synchronize { super(...) }
+    end
+  end
+  private_constant :SerializedRendering
+
   class << self
+    prepend SerializedRendering
+
     attr_accessor :resource_fetcher
     attr_writer :base_url
 

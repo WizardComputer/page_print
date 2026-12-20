@@ -108,6 +108,10 @@ See the [resource fetcher reference](configuration.md#resource-fetchers) for the
 
 HTML parsing, layout, and PDF writing are native CPU- and memory-intensive work. The extension releases Ruby's Global VM Lock during PlutoBook loading and writing, but Ruby callbacks such as a custom resource fetcher run with the lock.
 
+`render` and `render_to_file` share one lock per Ruby process, from document creation through cleanup. This prevents PagePrint threads from overlapping in PlutoBook's shared font state, where testing on Linux with PlutoBook 0.21.0 found a data race. Use separate worker processes for parallel PDF generation. Adding threads to one worker only queues more renders.
+
+Resource fetchers run while PagePrint holds the render lock. A fetcher can call PagePrint directly in the same fiber, but must not wait for a render on another thread or fiber in the same process. That render would be waiting for the fetcher to return. Slow fetchers also delay other callers.
+
 Do not size workers from the repository benchmark alone. Measure:
 
 - latency percentiles, not only averages;
