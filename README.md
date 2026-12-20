@@ -173,14 +173,16 @@ Here's how PagePrint compared with PDFKit on the [two-page report](benchmark/fix
 
 | Metric | vs. direct `wkhtmltopdf` | vs. PDFKit default launcher |
 | --- | ---: | ---: |
-| Rendering speed | 🚀 **15.1× faster** | 🚀 **22.7× faster** |
+| Average wall time | 🚀 **15.1× faster** | 🚀 **22.7× faster** |
 | CPU time | 🟢 **87.6% less** | 🟢 **94.6% less** |
 | Peak memory | 🟢 **48.1% less** | 🟢 **48.7% less** |
 | PDF file size | 🟢 **1.5% smaller** | 🟢 **1.5% smaller** |
 
 **Benchmark environment:** 8 vCPUs, 16 GB RAM, Debian 13 (x86-64), Ruby 3.4.7, PlutoBook 0.21.0 and `wkhtmltopdf` 0.12.6.1 (patched Qt).
 
-Each comparison measured 30 sequential renders per renderer after 3 warmups. The benchmark used `PagePrint.render_to_file` with the render lock enabled. CPU time includes child processes, and peak memory is sampled process-tree RSS. Savings use unrounded measurements.
+Each comparison measured 30 sequential renders per renderer after 3 warmups. The benchmark used `PagePrint.render_to_file` with the render lock enabled. Savings use unrounded measurements.
+
+**Timing includes memory sampling.** The benchmark runs `ps` to sample peak memory across the process tree. Wall time includes waiting for the sampler to stop, and CPU time includes child processes such as `ps` and `wkhtmltopdf`. This overhead can account for a large share of short runs.
 
 ### PDFKit with the direct `wkhtmltopdf` binary
 
