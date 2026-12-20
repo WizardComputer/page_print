@@ -6,6 +6,7 @@ require 'page_print/rails_resource_fetcher'
 module PagePrint
   # PlutoBook shares native font state across documents, including during cleanup.
   module SerializedRendering
+    # Use a reentrant lock because resource fetchers may render nested documents.
     LOCK = Monitor.new
 
     def render(...)
