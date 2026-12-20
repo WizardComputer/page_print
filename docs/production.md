@@ -22,9 +22,11 @@ PagePrint requires Ruby 3.2 or newer.
 
 | Platform | Installation |
 | --- | --- |
-| `x86_64-linux` | Native gem with vendored PlutoBook libraries; the Ruby extension is compiled against the local Ruby |
+| `x86_64-linux` (glibc 2.36+, libstdc++ with `GLIBCXX_3.4.30`+) | Native gem with vendored PlutoBook libraries; the Ruby extension is compiled against the local Ruby |
 | `arm64-darwin` (macOS 15 or newer) | Native gem with vendored PlutoBook libraries; the Ruby extension is compiled against the local Ruby |
 | Other platforms | Source build using an installed PlutoBook |
+
+The Linux native gem targets Debian 12 (Bookworm) and newer. On older systems such as Ubuntu 22.04, RubyGems can still select the native gem even though its libraries cannot load. Install PlutoBook locally and use `gem install page_print --platform ruby` or `gem "page_print", force_ruby_platform: true` in your Gemfile to [build from source](#installing-on-other-platforms).
 
 The published native gems disable PlutoBook's optional curl, TurboJPEG, and WebP features to keep the bundled dependency set smaller. PagePrint uses its own Ruby resource fetcher boundary and does not expose PlutoBook's optional network fetcher.
 

@@ -45,10 +45,8 @@ jobs:
 
       - name: Build native Linux gem
         run: |
-          docker run --rm -v "$PWD:/work" -w /work ruby:3.2-bullseye bash -lc '
-            # Keep the Bullseye glibc baseline; its packages are now archived.
-            sed -i -e "s|http://deb.debian.org/debian-security|https://archive.debian.org/debian-security|g" \
-              -e "s|http://deb.debian.org/debian|https://archive.debian.org/debian|g" /etc/apt/sources.list && \
+          # The bundled libraries inherit the builder's glibc and libstdc++ requirements.
+          docker run --rm -v "$PWD:/work" -w /work ruby:3.4-bookworm bash -lc '
             apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends \
               build-essential \
               ca-certificates \
@@ -56,15 +54,17 @@ jobs:
               pkg-config \
               ninja-build \
               patchelf \
-              python3-pip \
+              python3-venv \
               xz-utils \
               libcairo2-dev \
               libexpat1-dev \
               libicu-dev \
-              libfreetype6-dev \
+              libfreetype-dev \
               libfontconfig1-dev \
               libharfbuzz-dev && \
             rm -rf /var/lib/apt/lists/* && \
+            python3 -m venv /opt/meson && \
+            export PATH="/opt/meson/bin:$PATH" && \
             python3 -m pip install meson==1.3.2 && \
             gem install bundler:2.4.22 && \
             bundle install && \
@@ -73,13 +73,21 @@ jobs:
 
       - name: Verify Linux gem compiles extension on install
         run: |
-          docker run --rm -v "$PWD/pkg:/pkg" ruby:3.2-slim ruby -rrubygems/package -e 'gem_path = Dir["/pkg/page_print-*-x86_64-linux.gem"].fetch(0); spec = Gem::Package.new(gem_path).spec; abort "Linux gem must not include precompiled Ruby extension" if spec.files.any? { |file| file == "lib/page_print/page_print.so" }'
+          docker run --rm -v "$PWD/pkg:/pkg" ruby:3.2-slim-bookworm ruby -rrubygems/package -e 'gem_path = Dir["/pkg/page_print-*-x86_64-linux.gem"].fetch(0); spec = Gem::Package.new(gem_path).spec; abort "Linux gem must not include precompiled Ruby extension" if spec.files.any? { |file| file == "lib/page_print/page_print.so" }'
 
-      - name: Smoke test native Linux gem in clean Ruby image
+      - name: Smoke test native Linux gem on Bookworm and Trixie
         run: |
-          docker run --rm -v "$PWD/pkg:/pkg" ruby:3.2-slim bash -lc 'apt-get update && apt-get install -y --no-install-recommends build-essential && gem install /pkg/page_print-*-x86_64-linux.gem || { find /usr/local/bundle/extensions -name mkmf.log -print -exec cat {} \;; exit 1; }; ruby -e "require \"page_print\"; pdf = PagePrint.render(\"<html><body><h1>Hello</h1></body></html>\"); abort \"bad pdf\" unless pdf.start_with?(\"%PDF\"); puts \"ok\""'
-          docker run --rm -v "$PWD/pkg:/pkg" ruby:3.4.7-slim bash -lc 'apt-get update && apt-get install -y --no-install-recommends build-essential && gem install /pkg/page_print-*-x86_64-linux.gem || { find /usr/local/bundle/extensions -name mkmf.log -print -exec cat {} \;; exit 1; }; ruby -e "require \"page_print\"; pdf = PagePrint.render(\"<html><body><h1>Hello</h1></body></html>\"); abort \"bad pdf\" unless pdf.start_with?(\"%PDF\"); puts \"ok\""'
-          docker run --rm -v "$PWD/pkg:/pkg" ruby:4.0-slim bash -lc 'apt-get update && apt-get install -y --no-install-recommends build-essential && gem install /pkg/page_print-*-x86_64-linux.gem || { find /usr/local/bundle/extensions -name mkmf.log -print -exec cat {} \;; exit 1; }; ruby -e "require \"page_print\"; pdf = PagePrint.render(\"<html><body><h1>Hello</h1></body></html>\"); abort \"bad pdf\" unless pdf.start_with?(\"%PDF\"); puts \"ok\""'
+          for tag in 3.2-slim-bookworm 3.3-slim-bookworm 3.4-slim-bookworm 4.0-slim-trixie; do
+            docker run --rm -i -v "$PWD/pkg:/pkg:ro" "ruby:$tag" bash -e <<'SH'
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential fontconfig-config fonts-dejavu-core
+          gem install --local --no-document /pkg/page_print-*-x86_64-linux.gem || {
+            find /usr/local/bundle/extensions -name mkmf.log -print -exec cat {} \;
+            exit 1
+          }
+          ruby -rpage_print -e 'abort "bad pdf" unless PagePrint.render("<h1>Hello</h1>").start_with?("%PDF")'
+          SH
+          done
 
       - uses: actions/upload-artifact@v4
         with:
