@@ -169,14 +169,44 @@ Defaults are A4 paper, normal margins, and print media. See the [configuration r
 
 ## Performance
 
-The repository includes a reproducible benchmark against PDFKit using the same static HTML input. On May 30, 2026, the recorded run used Ruby 3.4.7 on an Apple Silicon development machine:
+Here's how PagePrint compared with PDFKit on the [two-page report](benchmark/fixtures/report.html), using averages across sequential renders:
 
-| Renderer | Average wall time | P95 wall time | Average peak RSS |
-| --- | ---: | ---: | ---: |
-| PagePrint | 78.2 ms | 89.6 ms | 42.1 MB |
-| PDFKit | 782.2 ms | 2,127.1 ms | 59.4 MB |
+| Metric | vs. direct `wkhtmltopdf` | vs. PDFKit default launcher |
+| --- | ---: | ---: |
+| Rendering speed | 🚀 **15.1× faster** | 🚀 **22.7× faster** |
+| CPU time | 🟢 **87.6% less** | 🟢 **94.6% less** |
+| Peak memory | 🟢 **48.1% less** | 🟢 **48.7% less** |
+| PDF file size | 🟢 **1.5% smaller** | 🟢 **1.5% smaller** |
 
-These numbers are illustrative, not a capacity guarantee. Rendering cost varies significantly with fonts, images, document length, and host configuration. Run the benchmark—or your own production templates—on the deployment target before sizing infrastructure.
+**Benchmark environment:** 8 vCPUs, 16 GB RAM, Debian 13 (x86-64), Ruby 3.4.7, PlutoBook 0.21.0 and `wkhtmltopdf` 0.12.6.1 (patched Qt).
+
+Each comparison measured 30 sequential renders per renderer after 3 warmups. The benchmark used `PagePrint.render_to_file` with the render lock enabled. CPU time includes child processes, and peak memory is sampled process-tree RSS. Savings use unrounded measurements.
+
+### PDFKit with the direct `wkhtmltopdf` binary
+
+| Metric | PDFKit | PagePrint | Saved | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Average wall time | 269.8 ms | 17.9 ms | 251.9 ms | **93.4%** |
+| P95 wall time | 299.0 ms | 19.9 ms | 279.2 ms | **93.4%** |
+| Average CPU time | 129.4 ms | 16.0 ms | 113.4 ms | **87.6%** |
+| Average peak memory | 74.4 MiB | 38.6 MiB | 35.8 MiB | **48.1%** |
+| P95 peak memory | 75.0 MiB | 38.9 MiB | 36.1 MiB | **48.1%** |
+| Average PDF size | 34,339 B | 33,820 B | 519 B | **1.5%** |
+
+### PDFKit with the default `wkhtmltopdf-binary` launcher
+
+| Metric | PDFKit | PagePrint | Saved | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Average wall time | 395.5 ms | 17.5 ms | 378.0 ms | **95.6%** |
+| P95 wall time | 424.6 ms | 18.9 ms | 405.7 ms | **95.6%** |
+| Average CPU time | 289.3 ms | 15.6 ms | 273.7 ms | **94.6%** |
+| Average peak memory | 75.0 MiB | 38.4 MiB | 36.6 MiB | **48.7%** |
+| P95 peak memory | 75.8 MiB | 38.7 MiB | 37.1 MiB | **48.9%** |
+| Average PDF size | 34,339 B | 33,819 B | 520 B | **1.5%** |
+
+These results measure sequential rendering. Concurrent calls [share a lock within each Ruby process](docs/production.md#capacity-and-concurrency). Benchmark your own templates on the deployment target before sizing workers.
+
+Run the default comparison, or set `WKHTMLTOPDF` to the native executable's path to bypass the launcher:
 
 ```sh
 RUNS=30 WARMUPS=3 bundle exec ruby benchmark/pdf_renderers.rb
