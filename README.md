@@ -103,6 +103,8 @@ PagePrint.render_to_file(html, "invoice.pdf", page_size: :a4, margins: :normal)
 
 `render_to_file` returns `true`; `render` returns an `ASCII-8BIT` Ruby string containing the PDF.
 
+Both methods share a lock within each Ruby process. Concurrent callers wait their turn. For parallel PDF generation, use [separate worker processes](docs/production.md#capacity-and-concurrency).
+
 ## Rails
 
 PagePrint integrates automatically with Rails applications that use Propshaft. Render a template to HTML, pass it to PagePrint, then send the resulting bytes:
