@@ -37,7 +37,7 @@ jobs:
         id: plutobook-cache
         with:
           path: tmp/plutobook-ci-install
-          key: plutobook-v0.21.0-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          key: plutobook-v0.21.0-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml', 'patches/**') }}
           restore-keys: |
             plutobook-v0.21.0-${{ runner.os }}-
 
@@ -45,7 +45,7 @@ jobs:
         if: steps.plutobook-cache.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 --branch v0.21.0 https://github.com/plutoprint/plutobook.git tmp/plutobook-ci-src
-          git -C tmp/plutobook-ci-src apply patches/plutobook-stb-tga-truncated-rows.patch
+          git -C tmp/plutobook-ci-src apply "$PWD/patches/plutobook-stb-tga-truncated-rows.patch"
           meson setup tmp/plutobook-ci-build tmp/plutobook-ci-src \
             --prefix="$PWD/tmp/plutobook-ci-install" \
             --libdir=lib \
@@ -153,7 +153,7 @@ jobs:
       - name: Build PlutoBook with sanitizers
         run: |
           git clone --depth 1 --branch v0.21.0 https://github.com/plutoprint/plutobook.git tmp/plutobook-sanitizer-src
-          git -C tmp/plutobook-sanitizer-src apply patches/plutobook-stb-tga-truncated-rows.patch
+          git -C tmp/plutobook-sanitizer-src apply "$PWD/patches/plutobook-stb-tga-truncated-rows.patch"
           meson setup tmp/plutobook-sanitizer-build tmp/plutobook-sanitizer-src \
             --prefix="$PAGE_PRINT_PLUTOBOOK_PREFIX" \
             --libdir=lib \
@@ -200,7 +200,7 @@ jobs:
         id: plutobook-cache-macos
         with:
           path: tmp/plutobook-ci-install
-          key: plutobook-v0.21.0-macos-15-${{ runner.arch }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          key: plutobook-v0.21.0-macos-15-${{ runner.arch }}-${{ hashFiles('.github/workflows/ci.yml', 'patches/**') }}
           restore-keys: |
             plutobook-v0.21.0-macos-15-${{ runner.arch }}-
 
@@ -208,7 +208,7 @@ jobs:
         if: steps.plutobook-cache-macos.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 --branch v0.21.0 https://github.com/plutoprint/plutobook.git tmp/plutobook-ci-src
-          git -C tmp/plutobook-ci-src apply patches/plutobook-stb-tga-truncated-rows.patch
+          git -C tmp/plutobook-ci-src apply "$PWD/patches/plutobook-stb-tga-truncated-rows.patch"
           meson setup tmp/plutobook-ci-build tmp/plutobook-ci-src \
             --prefix="$PWD/tmp/plutobook-ci-install" \
             --libdir=lib \
