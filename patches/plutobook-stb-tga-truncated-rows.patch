@@ -1,0 +1,16 @@
+diff --git a/source/resource/stb_image.h b/source/resource/stb_image.h
+index a632d54..5835a39 100644
+--- a/source/resource/stb_image.h
++++ b/source/resource/stb_image.h
+@@ -5931,7 +5931,10 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
+       for (i=0; i < tga_height; ++i) {
+          int row = tga_inverted ? tga_height -i - 1 : i;
+          stbi_uc *tga_row = tga_data + row*tga_width*tga_comp;
+-         stbi__getn(s, tga_row, tga_width * tga_comp);
++         if (!stbi__getn(s, tga_row, tga_width * tga_comp)) {
++            STBI_FREE(tga_data);
++            return stbi__errpuc("bad tga", "Corrupt TGA");
++         }
+       }
+    } else  {
+       //   do I need to load a palette?

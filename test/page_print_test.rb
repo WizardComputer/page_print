@@ -16,6 +16,37 @@ class PagePrintTest < Minitest::Test
     refute_nil PagePrint::VERSION
   end
 
+  def test_header_only_greyscale_tga_is_not_embedded
+    pdf = PagePrint.render(tga_document(512, 512, 8))
+
+    assert pdf.b.start_with?('%PDF')
+    refute pdf.b.include?('/Subtype /Image'.b)
+  end
+
+  def test_header_only_colour_tga_is_not_embedded
+    pdf = PagePrint.render(tga_document(512, 512, 24))
+
+    assert pdf.b.start_with?('%PDF')
+    refute pdf.b.include?('/Subtype /Image'.b)
+  end
+
+  def test_valid_tga_is_embedded
+    [8, 24].each do |bits|
+      pixels = ("\x80" * (2 * 2 * (bits / 8))).b
+      pdf = PagePrint.render(tga_document(2, 2, bits, pixels))
+
+      assert pdf.b.include?('/Subtype /Image'.b), "expected #{bits}-bit TGA to be embedded"
+    end
+  end
+
+  def tga_document(width, height, bits, pixels = ''.b)
+    type = bits == 8 ? 3 : 2
+    header = [0, 0, type].pack('C3') + ("\x00" * 9).b + [width, height].pack('vv') + [bits, 0x20].pack('CC')
+    encoded = [header + pixels].pack('m0')
+
+    %(<html><body><img src="data:image/png;base64,#{encoded}"></body></html>)
+  end
+
   def test_configure_sets_default_resource_fetcher
     fetcher = proc { nil }
 

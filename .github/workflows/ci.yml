@@ -45,6 +45,7 @@ jobs:
         if: steps.plutobook-cache.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 --branch v0.21.0 https://github.com/plutoprint/plutobook.git tmp/plutobook-ci-src
+          git -C tmp/plutobook-ci-src apply patches/plutobook-stb-tga-truncated-rows.patch
           meson setup tmp/plutobook-ci-build tmp/plutobook-ci-src \
             --prefix="$PWD/tmp/plutobook-ci-install" \
             --libdir=lib \
@@ -152,6 +153,7 @@ jobs:
       - name: Build PlutoBook with sanitizers
         run: |
           git clone --depth 1 --branch v0.21.0 https://github.com/plutoprint/plutobook.git tmp/plutobook-sanitizer-src
+          git -C tmp/plutobook-sanitizer-src apply patches/plutobook-stb-tga-truncated-rows.patch
           meson setup tmp/plutobook-sanitizer-build tmp/plutobook-sanitizer-src \
             --prefix="$PAGE_PRINT_PLUTOBOOK_PREFIX" \
             --libdir=lib \
@@ -206,6 +208,7 @@ jobs:
         if: steps.plutobook-cache-macos.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 --branch v0.21.0 https://github.com/plutoprint/plutobook.git tmp/plutobook-ci-src
+          git -C tmp/plutobook-ci-src apply patches/plutobook-stb-tga-truncated-rows.patch
           meson setup tmp/plutobook-ci-build tmp/plutobook-ci-src \
             --prefix="$PWD/tmp/plutobook-ci-install" \
             --libdir=lib \
